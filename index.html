@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock de Tanques</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%2300a19b'/%3E%3Crect x='18' y='14' width='28' height='38' rx='6' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='22' y='30' width='20' height='18' rx='3' fill='white'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#00a19b">
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --ink:#1d1d1f; --muted:#6e6e73; --line:#e5e5ea;
+  --track:#eef0f4; --warn:#e08a00; --bad:#d93025; --teal:#00a19b;
+  --p-d500:#f2c230; --p-gid:#3fae6a; --p-inf:#d6bf8f; --p-ns:#3f86e0; --p-otro:#a0a7b4;
+  --chip:#f0f1f5; --soft:#f7f8fa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111113; --card:#1c1c1f; --ink:#f2f2f5; --muted:#a1a1a8; --line:#2c2c30;
+    --track:#2a2b30; --chip:#26272c; --soft:#222226;
+    --p-d500:#e0b42c; --p-gid:#45a86d; --p-inf:#c8b083; --p-ns:#5a98e6; --p-otro:#8b919c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111113; --card:#1c1c1f; --ink:#f2f2f5; --muted:#a1a1a8; --line:#2c2c30;
+  --track:#2a2b30; --chip:#26272c; --soft:#222226;
+  --p-d500:#e0b42c; --p-gid:#45a86d; --p-inf:#c8b083; --p-ns:#5a98e6; --p-otro:#8b919c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+.wrap{padding:20px clamp(16px,3vw,40px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logos{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;padding:8px 14px}
+.logos img{display:block;height:34px;width:auto}
+.logos .sep{width:1px;height:28px;background:#e5e5ea}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
+.sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:10px 22px;
+  background:var(--teal);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:disabled{opacity:.6;cursor:default}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;
+  animation:g 0.8s linear infinite;display:none}
+button.busy .spin{display:inline-block}
+@keyframes g{to{transform:rotate(360deg)}}
+.grupos{display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(min(490px,100%),calc((100% - 32px) / 3)),1fr));gap:16px}
+.card{min-width:0;overflow-x:auto}
+.gtit{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:6px 0 -6px 4px}
+.card{background:var(--card);border-radius:20px;padding:18px 20px}
+.card h2{font-size:21px;margin:0;letter-spacing:.01em}
+.when{color:var(--muted);font-size:13px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.chip.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.chip.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+table.res{width:100%;border-collapse:collapse;margin:14px 0 6px;background:var(--soft);border-radius:12px;overflow:hidden;
+  font-size:13.5px;font-variant-numeric:tabular-nums}
+.res th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;text-align:right;padding:8px 7px 4px}
+.res th:first-child,.res td:first-child{text-align:left}
+.res td{padding:5px 7px;text-align:right;border-top:1px solid var(--line)}
+.res td:first-child{font-weight:600;white-space:nowrap}
+.res th{white-space:nowrap}
+.res .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.res tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:14px 0 2px}
+.tk{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.num{font-weight:700;color:var(--muted);font-size:13px;text-align:center}
+.prod{font-weight:600;font-size:14px}
+.lit{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.bar{grid-column:2/4;height:10px;background:var(--track);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:999px}
+.small{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.small .warn{color:var(--warn);font-weight:600}
+.small .bad{color:var(--bad);font-weight:600}
+.err{color:var(--bad);font-weight:600;padding:12px 0}
+.foot{color:var(--muted);font-size:12.5px;margin-top:22px}
+.toast{color:var(--muted);font-size:13px;min-height:18px;margin:-10px 0 12px}
+.grid{align-items:start}
+summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+summary::-webkit-details-marker{display:none}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ver{flex:none;color:var(--teal);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;
+  background:color-mix(in srgb,var(--teal) 12%,transparent);border-radius:999px;padding:5px 11px}
+.chev{display:inline-block;font-size:18px;line-height:1;transition:transform .2s}
+details[open] .chev{transform:rotate(90deg)}
+details[open] .ver{background:var(--teal);color:#fff}
+table.res{margin-bottom:0}
+.res td.desc{color:var(--teal);font-weight:700}
+.res td.llen{width:80px;padding-top:4px;padding-bottom:4px}
+.lb{position:relative;height:22px;border-radius:7px;background:var(--track);overflow:hidden;min-width:62px}
+.lb i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+.lb span{position:relative;display:block;text-align:right;padding:0 8px;line-height:22px;font-weight:700;color:var(--ink)}
+.lb.rojo span{color:#b71c1c}
+@media (max-width:600px){.res td.llen{width:70px}.lb{min-width:56px}.lb span{padding:0 5px}}
+.acc{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.vdesc{color:#8a6a00;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:pointer;
+  background:color-mix(in srgb,#f2c230 22%,transparent);border-radius:999px;padding:5px 11px}
+.vdesc.on{background:#f2c230;color:#3d2f00}
+.vdesc.on .chev{transform:rotate(90deg)}
+.dpanel{margin-top:12px;border:1px solid color-mix(in srgb,#f2c230 45%,transparent);border-radius:14px;padding:10px 12px;cursor:default}
+.dtit{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.dvacio{color:var(--muted);font-size:13.5px;padding:8px 0 2px}
+table.dres{margin-top:8px}
+.dres td{vertical-align:top}
+.dres .ditems{font-weight:400;color:var(--muted);font-size:12.5px;margin:3px 0 2px 16px;font-variant-numeric:tabular-nums;
+  display:grid;grid-template-columns:auto auto;justify-content:start;gap:1px 14px}
+.dres .ditems b{font-weight:600;color:var(--ink);text-align:right}
+@media (max-width:600px){.vdesc{font-size:12px;padding:4px 9px}.res.dres th:nth-child(2),.res.dres td:nth-child(2){display:table-cell}}
+.acciones{display:flex;gap:10px;align-items:center}
+button.bdapsa{background:var(--card);color:#1d3f8f;border:2px solid #1d3f8f;padding:8px 20px;letter-spacing:.04em}
+button.bdapsa.on{background:#1d3f8f;color:#fff}
+#tvista{color:#1d3f8f}
+@media (max-width:600px){.acciones{width:100%}.acciones button{flex:1;justify-content:center;padding:12px}}
+.card h2.sinhoy{color:var(--bad)}
+@media (max-width:600px){
+  .card{padding:12px 10px}
+  table.res{font-size:12px}
+  .res th{font-size:9.5px;padding:6px 4px 3px;letter-spacing:.02em}
+  .res td{padding:5px 4px}
+  .res .dot{margin-right:4px}
+  .res td.llen{width:50px}
+  .res td:first-child{white-space:normal}
+  .res th:nth-child(5),.res td:nth-child(5){display:none}
+  .lb{min-width:46px;height:20px}
+  .lb span{padding:0 4px;line-height:20px}
+}
+.res td.giro{font-weight:700;white-space:nowrap}
+.res td.giro.amar{color:var(--warn)}
+.res td.giro.rojo{color:var(--bad)}
+.res td.cero{color:var(--muted)}
+.res td.sd{color:var(--muted);font-style:italic}
+@media (max-width:600px){
+  .wrap{padding:14px 12px 28px}
+  header{gap:10px;margin-bottom:14px}
+  .brand{gap:10px;width:100%}
+  .logos{padding:6px 10px;gap:10px}
+  .logos img{height:24px}
+  .logos .sep{height:20px}
+  h1{font-size:21px}
+  .sub{display:none}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .card{padding:14px 14px;border-radius:16px}
+  .card h2{font-size:18px}
+  .ver{font-size:12px;padding:4px 9px}
+  table.res{font-size:12.5px}
+  .res th{font-size:10.5px;padding:7px 6px 3px}
+  .res td{padding:5px 6px}
+  .res th:nth-child(2),.res td:nth-child(2){display:none}
+  .small{gap:2px 10px;font-size:12px}
+  .toast{margin:-4px 0 10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logos">
+        <img src="img/redmercosur.png" alt="Red Mercosur">
+        <span class="sep"></span>
+        <img src="img/ypf.png" alt="YPF">
+      </div>
+      <div>
+        <h1>Stock de tanques<span id="tvista"></span></h1>
+        <div class="sub">Volúmenes medidos por los equipos de tanque de cada estación</div>
+      </div>
+    </div>
+    <div class="acciones"><button id="btnDapsa" type="button" class="bdapsa" aria-pressed="false">DAPSA</button><button id="btn" type="button"><span class="spin"></span><span>Consultar</span></button></div>
+  </header>
+  <div class="toast" id="toast"></div>
+  <section class="grupos" id="grid"></section>
+  <div class="foot" id="footDapsa" hidden>DAPSA: el equipo de tanques está conectado por cable al servidor de la estación; se lee lo que guarda su programa (base GDM_SRV). Si ese programa se traba, la estación aparece "sin actualizar" con la fecha de su última lectura y sus descargas no se informan.</div>
+  <div class="foot" id="footYpf">Fuente: Veeder-Root TLS-450 de cada estación. Volúmenes en litros; altura y agua en mm.
+    Desc. hoy = descargas de camión del día (500 L o más) según el informe de entregas del equipo; s/d = el equipo no las está registrando. Descargas ayer = descargas de camión del día anterior por combustible, agrupadas por rango horario (descargas a menos de 1 h entre sí = una sola).
+    Lamadrid, San José y Azcuénaga: el equipo de tanques está conectado al controlador de surtidores (VOX); se muestra la última lectura que pidió el sistema de la estación, sin descargas.
+    Giro = días que alcanza el stock vendible (volumen menos 2.000 L de colchón por tanque) con la venta promedio diaria de las últimas 2 semanas (rojo &lt; 2 días, naranja &lt; 4).
+    Alertas: nivel &lt; 20 % de capacidad, agua ≥ 40 mm.</div>
+</div>
+<script>
+const NIVEL_BAJO = 0.20, AGUA_ALERTA = 40;
+const fmt = n => Math.round(n).toLocaleString('es-AR');
+const dec = n => n.toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const PRODS = [
+  {k:'D.DIESEL500',        lbl:'Diesel 500',     c:'--p-d500'},
+  {k:'GO-INFINIA DIESEL',  lbl:'Infinia Diesel', c:'--p-gid'},
+  {k:'NS XXI',             lbl:'Súper (NS XXI)', c:'--p-ns'},
+  {k:'INFINIA',            lbl:'Infinia',        c:'--p-inf'},
+];
+// DAPSA: cada estación nombra distinto los productos; se agrupan en 4
+const PRODS_DAPSA = [
+  {k:'D-ULTRA', lbl:'Ultra Diesel', c:'--p-d500', re:/^(ULTRA DIESEL|DIESEL XXI|DIESEL G2|DIESEL|GO|GAS ?OIL)\b/},
+  {k:'D-EURO',  lbl:'Euro Diesel',  c:'--p-gid',  re:/(EURO|^EU$)/},
+  {k:'D-SUPER', lbl:'Súper',        c:'--p-ns',   re:/(SUPER|^NS$)/},
+  {k:'D-FANGIO',lbl:'Fangio XXI',   c:'--p-inf',  re:/(FANGIO|^NU$|ECO G3)/},
+];
+let vista = 'ypf';
+const prodInfo = p => {
+  if(vista === 'dapsa'){
+    const u = String(p).toUpperCase().trim();
+    // orden de búsqueda: Euro antes que Diesel ("DIESEL EURO G3" es Euro)
+    const orden = ['D-EURO', 'D-FANGIO', 'D-SUPER', 'D-ULTRA'].map(k => PRODS_DAPSA.find(x => x.k === k));
+    return PRODS_DAPSA.find(x => x.k === u) || orden.find(x => x.re.test(u)) || {k:u, lbl:p, c:'--p-otro'};
+  }
+  return PRODS.find(x => x.k === p.toUpperCase()) || {k:p, lbl:p, c:'--p-otro'};
+};
+const prodsVista = () => vista === 'dapsa' ? PRODS_DAPSA : PRODS;
+// Productos que se venden en cada DAPSA: Fangio en ninguna; Euro Diesel solo en estas
+const DAPSA_SIN = ['D-FANGIO'];
+const DAPSA_CON_EURO = ['MITRE', 'MERCADO 1', 'VILLANUEVA', 'MERCADO 2', 'SARMIENTO'];
+const productoVa = (estacion, prod) => {
+  const k = prodInfo(prod).k;
+  if(DAPSA_SIN.includes(k)) return false;
+  if(k === 'D-EURO') return DAPSA_CON_EURO.includes(String(estacion).toUpperCase());
+  return true;
+};
+const fechaTxt = iso => iso ? new Date(iso).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const btn = document.getElementById('btn'), toast = document.getElementById('toast');
+
+// Canal de aviso: el botón publica un aviso; un proceso dentro de la red lo escucha,
+// lee los equipos y publica los datos nuevos (tarda ~1–2 min por la publicación en GitHub).
+const NTFY = 'https://ntfy.sh/rm-tanques-af1ba1a8be0196a1';
+let ultimoDato = null, ocupado = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function traerPublicado(){
+  const r = await fetch('data/tanques.json?_=' + Date.now(), {cache:'no-store'});
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function mostrar(d){
+  ultimoDato = d; render(d);
+  const min = Math.round((Date.now() - new Date(d.actualizado)) / 60000);
+  toast.textContent = min > 2 ? `Lectura de hace ${min} min. Apretá Consultar para leer los equipos ahora.` : '';
+}
+async function recargar(){
+  if(ocupado) return;
+  try{ mostrar(await traerPublicado()); }
+  catch(e){ toast.textContent = 'No se pudieron leer los datos (' + e.message + ')'; }
+}
+
+async function consultar(){
+  ocupado = true; btn.disabled = true; btn.classList.add('busy');
+  try{
+    // 1) Servidor local (dentro de la red): lectura directa
+    try{
+      const r = await fetch('api/consultar', {method:'POST', cache:'no-store'});
+      if(r.ok && (r.headers.get('content-type')||'').includes('json')){ mostrar(await r.json()); return; }
+    }catch(_){}
+    // 2) Página pública: aviso al proceso interno y espera de los datos nuevos
+    const antes = ultimoDato ? ultimoDato.actualizado : '';
+    toast.textContent = 'Pidiendo lectura a los equipos…';
+    await fetch(NTFY, {method:'POST', body:'consultar'});
+    const t0 = Date.now();
+    while(Date.now() - t0 < 240000){
+      await sleep(6000);
+      const seg = Math.round((Date.now() - t0) / 1000);
+      toast.textContent = `Leyendo equipos y publicando… ${seg} s`;
+      try{
+        const d = await traerPublicado();
+        if(d.actualizado > antes){ mostrar(d); toast.textContent = 'Datos actualizados.'; return; }
+      }catch(_){}
+    }
+    toast.textContent = 'El proceso interno no respondió (¿PC apagada o sin red?). Se muestran los últimos datos.';
+  }catch(e){
+    toast.textContent = 'No se pudo pedir la lectura (' + e.message + ')';
+  }finally{ ocupado = false; btn.disabled = false; btn.classList.remove('busy'); }
+}
+
+// Barra de llenado detrás del %, color en degradé según el nivel:
+// rojo (0–10 %) → naranja → amarillo (25 %) → verde (60 % o más)
+const LLEN_ROJO = 0.10, LLEN_AMAR = 0.25;
+const HUE_PTS = [[0, 0], [LLEN_ROJO, 12], [LLEN_AMAR, 45], [0.60, 125], [1, 135]];
+function hueLlen(p){
+  p = Math.max(0, Math.min(1, p));
+  for (let k = 1; k < HUE_PTS.length; k++){
+    const [p0, h0] = HUE_PTS[k-1], [p1, h1] = HUE_PTS[k];
+    if (p <= p1) return h0 + (h1 - h0) * (p - p0) / (p1 - p0);
+  }
+  return HUE_PTS[HUE_PTS.length-1][1];
+}
+function celdaLlen(p){
+  const h = hueLlen(p).toFixed(0);
+  const cls = p < LLEN_ROJO ? 'lb rojo' : 'lb';
+  return `<td class="llen"><div class="${cls}"><i style="width:${Math.max(0, Math.min(100, p*100)).toFixed(1)}%;background:linear-gradient(90deg,hsl(${h} 80% 52% / .55),hsl(${h} 80% 52% / .85))"></i><span>${Math.round(p*100)} %</span></div></td>`;
+}
+// Código de producto de ventas (Despapro) para cada grupo de la página
+const COD_VENTA = {'D.DIESEL500':'GO', 'GO-INFINIA DIESEL':'EU', 'NS XXI':'NS', 'INFINIA':'NU',
+                   'D-ULTRA':'GO', 'D-EURO':'EU', 'D-SUPER':'NS', 'D-FANGIO':'NU'};
+const codVenta = k => COD_VENTA[k] || '';
+const GIRO_ROJO = 2, GIRO_AMAR = 4;     // días
+const COLCHON_L = 2000;                 // litros por tanque que no se pueden vender
+function resumen(e){
+  const g = {}, hoy = e.descargado_hoy || {}, descOk = e.descargas_ok !== false && e.descargado_hoy;
+  for(const t of e.tanques){
+    const k = prodInfo(t.producto).k;
+    (g[k] ||= {vol:0, vac:0, cap:0, n:0, desc:0, util:0});
+    g[k].vol += t.volumen; g[k].vac += t.vacio; g[k].cap += t.capacidad; g[k].n++;
+    g[k].util += Math.max(t.volumen - COLCHON_L, 0);      // vendible: por debajo del colchón no se despacha
+  }
+  for(const [prod, l] of Object.entries(hoy)){ const k = prodInfo(prod).k; if(g[k]) g[k].desc += l; }
+  const keys = [...prodsVista().map(p => p.k), ...Object.keys(g).filter(k => !prodsVista().some(p => p.k === k))].filter(k => g[k]);
+  const T = keys.reduce((a,k) => ({vol:a.vol+g[k].vol, vac:a.vac+g[k].vac, cap:a.cap+g[k].cap, n:a.n+g[k].n, desc:a.desc+g[k].desc, util:a.util+g[k].util}), {vol:0,vac:0,cap:0,n:0,desc:0,util:0});
+  const celdaDesc = x => !descOk ? `<td class="sd" title="${e.sin_descargas ? 'Esta estación no informa descargas' : 'El equipo no está registrando las descargas'}">s/d</td>`
+    : x.desc ? `<td class="desc">+${fmt(x.desc)}</td>` : '<td class="cero">—</td>';
+  // Días de giro = volumen en tanque / venta promedio diaria de los últimos 14 días
+  const vta = e.venta_dia || {}, hayVta = Object.keys(vta).length > 0;
+  for(const k of keys) g[k].vta = vta[codVenta(k)] || 0;
+  T.vta = keys.reduce((a,k) => a + g[k].vta, 0);
+  const celdaGiro = x => {
+    if(!x.vta) return '<td class="cero" title="Sin ventas registradas en 14 días">—</td>';
+    const d = x.util / x.vta, cls = d < GIRO_ROJO ? 'giro rojo' : d < GIRO_AMAR ? 'giro amar' : 'giro';
+    return `<td class="${cls}" title="Vendible ${fmt(x.util)} L (descontando ${fmt(COLCHON_L)} L de colchón por tanque) / venta promedio ${fmt(x.vta)} L/día (14 días)">${d >= 10 ? Math.round(d) : dec(d)} d</td>`;
+  };
+  const fila = (lbl, c, x, cls='') => `<tr class="${cls}"><td>${c ? `<span class="dot" style="--c:var(${c})"></span>` : ''}${lbl}</td>
+    <td>${x.n}</td><td>${fmt(x.vol)}</td>${celdaDesc(x)}<td>${fmt(x.vac)}</td>${celdaLlen(x.vol / x.cap)}${hayVta ? celdaGiro(x) : ''}</tr>`;
+  return `<table class="res"><thead><tr><th>Producto</th><th>Tq</th><th>Volumen</th><th>Desc. hoy</th><th>Vacío</th><th>Llenado</th>${hayVta ? '<th title="Días de giro: cuántos días alcanza el stock con la venta promedio de las últimas 2 semanas">Giro</th>' : ''}</tr></thead><tbody>
+    ${keys.map(k => { const p = prodInfo(k); return fila(esc(p.lbl), p.c, g[k]); }).join('')}
+    ${fila('Total', null, T, 'tot')}</tbody></table>`;
+}
+
+const abiertos = new Set();
+const horaCorta = iso => { const t = new Date(iso), p = n => String(n).padStart(2,'0');
+  return `${p(t.getDate())}/${p(t.getMonth()+1)}/${t.getFullYear()} ${p(t.getHours())}:${p(t.getMinutes())} h`; };
+// Estación sin lectura del día de hoy: DAPSA = fecha de la última lectura de su programa;
+// YPF = el equipo no respondió en la última consulta
+const sinHoy = e => !!e.sin_respuesta || (e.lectura !== undefined
+  ? !e.lectura || e.lectura.slice(0,10) !== diaISO(new Date())
+  : !e.ok);
+function render(d){
+  const grid = document.getElementById('grid');
+  const lista = vista === 'dapsa'
+    ? (d.dapsa || []).map(e => {
+        const va = prod => productoVa(e.nombre, prod);
+        const hoy = Object.fromEntries(Object.entries(e.descargado_hoy || {}).filter(([p]) => va(p)));
+        return {...e, tanques: (e.tanques || []).filter(t => va(t.producto)),
+                descargas: (e.descargas || []).filter(x => va(x.producto)),
+                descargas_ok: e.al_dia, descargado_hoy: e.al_dia ? hoy : null};
+      })
+    : d.estaciones;
+  // YPF: las 3 con Veeder por red arriba; las que leen por la VOX en una fila aparte abajo
+  const conEuro = e => DAPSA_CON_EURO.includes(String(e.nombre).toUpperCase());
+  const grupos = vista === 'dapsa'
+    ? [{titulo: 'Con Euro Diesel', lista: lista.filter(conEuro)}, {titulo: 'Sin Euro Diesel', lista: lista.filter(e => !conEuro(e))}]
+    : [{lista}, {titulo: 'Lectura a través de la VOX', lista: (d.ypf_vox || []).map(e => ({...e, descargas_ok: false, descargado_hoy: null}))}];
+  if(vista === 'dapsa' && !lista.length){ grid.innerHTML = '<div class="card"><div class="err">Sin datos de DAPSA todavía.</div></div>'; return; }
+  const tarjeta = e => {
+    const descOn = descAbiertos.has(e.nombre);
+    const cab = `<div class="hd"><div><h2 class="${sinHoy(e) ? 'sinhoy' : ''}" title="${e.sin_respuesta ? 'El equipo no respondió en la última consulta' : sinHoy(e) ? 'Sin lectura de hoy' : ''}">${esc(e.nombre)}</h2><div class="when">${e.lectura !== undefined ? `Última lectura: ${e.lectura ? horaCorta(e.lectura) : '—'}` : `Última consulta: ${horaCorta(d.actualizado)}`}</div></div>
+      <div class="acc"><span class="ver">Ver tanques<span class="chev">›</span></span>
+      ${e.ok && !e.sin_descargas ? `<span class="vdesc${descOn ? ' on' : ''}" data-desc="${esc(e.nombre)}" role="button">Descargas ayer<span class="chev">›</span></span>` : ''}</div></div>
+      ${e.ok && descOn ? panelAyer(e, d.actualizado) : ''}`;
+    if(!e.ok) return `<div class="card">${cab}<div class="err">Sin respuesta del equipo de tanques</div></div>`;
+    const chips = [];
+    if(e.sin_respuesta) chips.push(`<span class="chip bad">Sin respuesta · se muestra la última lectura</span>`);
+    if(e.al_dia === false) chips.push(`<span class="chip warn">Sin actualizar desde ${e.lectura ? new Date(e.lectura).toLocaleDateString('es-AR') : '—'}</span>`);
+    const bajos = e.tanques.filter(t => t.volumen / t.capacidad < NIVEL_BAJO).length;
+    if(bajos) chips.push(`<span class="chip bad">${bajos} tanque${bajos>1?'s':''} bajo${bajos>1?'s':''}</span>`);
+    const filas = e.tanques.map(t => {
+      const p = prodInfo(t.producto), pct = t.capacidad ? t.volumen / t.capacidad : 0;
+      return `<div class="tk" style="--c:var(${p.c})">
+        <div class="num">T${t.tanque}</div>
+        <div class="prod">${esc(p.lbl)}</div>
+        <div class="lit">${fmt(t.volumen)} L</div>
+        <div class="bar"><i style="width:${Math.min(100, pct*100).toFixed(1)}%"></i></div>
+        <div class="small">
+          <span class="${pct < NIVEL_BAJO ? 'bad' : ''}">${Math.round(pct*100)} %</span>
+          <span>vacío ${fmt(t.vacio)} L</span>
+          ${t.altura_mm != null ? `<span>altura ${fmt(t.altura_mm)} mm</span>` : ''}
+          <span class="${t.agua_mm >= AGUA_ALERTA ? 'warn' : ''}">agua ${dec(t.agua_mm)} mm</span>
+          ${t.temp_c != null ? `<span>${dec(t.temp_c)} °C</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<details class="card" data-est="${esc(e.nombre)}"${abiertos.has(e.nombre) ? ' open' : ''}>
+      <summary>${cab}${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}${resumen(e)}</summary>
+      <div class="sec">Tanques</div>${filas}</details>`;
+  };
+  grid.innerHTML = grupos.filter(g => g.lista.length).map(g =>
+    `${g.titulo ? `<div class="gtit">${g.titulo}</div>` : ''}<div class="grid">${g.lista.map(tarjeta).join('')}</div>`).join('');
+  grid.querySelectorAll('details').forEach(el => el.addEventListener('toggle', () => {
+    el.open ? abiertos.add(el.dataset.est) : abiertos.delete(el.dataset.est);
+  }));
+  // El botón y el panel de descargas están dentro del encabezado: que no abran/cierren los tanques
+  grid.querySelectorAll('.vdesc').forEach(b => b.addEventListener('click', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    const n = b.dataset.desc; descAbiertos.has(n) ? descAbiertos.delete(n) : descAbiertos.add(n);
+    render(ultimoDato);
+  }));
+  grid.querySelectorAll('.dpanel').forEach(p => p.addEventListener('click', ev => ev.preventDefault()));
+}
+
+// Descargas del día anterior (según la fecha de la última lectura), por combustible
+const descAbiertos = new Set();
+const diaISO = t => `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+function panelAyer(e, actualizado){
+  const ayer = new Date(actualizado); ayer.setDate(ayer.getDate() - 1);
+  const dia = diaISO(ayer);
+  const titulo = `Descargas de ayer · ${ayer.toLocaleDateString('es-AR',{weekday:'long', day:'2-digit', month:'2-digit'})}`;
+  if(e.descargas_ok === false)
+    return `<div class="dpanel"><div class="dtit">${titulo}</div><div class="dvacio">El equipo no está registrando las descargas (reloj del equipo desfasado).</div></div>`;
+  const lista = (e.descargas || []).filter(x => x.fin.slice(0,10) === dia).sort((a,b) => a.fin < b.fin ? -1 : 1);
+  if(!lista.length)
+    return `<div class="dpanel"><div class="dtit">${titulo}</div><div class="dvacio">Sin descargas ese día.</div></div>`;
+  // Por combustible, las descargas cercanas en el tiempo (mismo camión, varios tanques)
+  // se agrupan en un rango horario: corta el grupo si pasan más de GAP_MIN entre una y otra.
+  const GAP_MIN = 60, mins = iso => new Date(iso).getTime() / 60000, hora = iso => iso.slice(11,16);
+  const g = {};
+  for(const x of lista){
+    const k = prodInfo(x.producto).k, G = (g[k] ||= {l:0, rangos:[]}), r = G.rangos[G.rangos.length-1];
+    if(r && mins(x.fin) - mins(r.hasta) <= GAP_MIN){ r.hasta = x.fin; r.l += x.litros; }
+    else G.rangos.push({desde:x.fin, hasta:x.fin, l:x.litros});
+    G.l += x.litros;
+  }
+  const keys = [...prodsVista().map(p => p.k), ...Object.keys(g).filter(k => !prodsVista().some(p => p.k === k))].filter(k => g[k]);
+  const rangoTxt = r => hora(r.desde) === hora(r.hasta) ? `${hora(r.desde)} h` : `${hora(r.desde)}–${hora(r.hasta)} h`;
+  const filas = keys.map(k => { const p = prodInfo(k);
+    return `<tr><td><span class="dot" style="--c:var(${p.c})"></span>${esc(p.lbl)}
+      <div class="ditems">${g[k].rangos.map(r => `<span>${rangoTxt(r)}</span><b>${fmt(r.l)} L</b>`).join('')}</div></td>
+      <td>${g[k].rangos.length}</td><td class="desc">+${fmt(g[k].l)}</td></tr>`; }).join('');
+  return `<div class="dpanel"><div class="dtit">${titulo}</div>
+    <table class="res dres"><thead><tr><th>Combustible</th><th>Desc.</th><th>Litros</th></tr></thead><tbody>
+    ${filas}</tbody></table></div>`;
+}
+
+btn.addEventListener('click', consultar);
+const btnDapsa = document.getElementById('btnDapsa');
+function aplicarVista(){
+  const dap = vista === 'dapsa';
+  btnDapsa.classList.toggle('on', dap); btnDapsa.setAttribute('aria-pressed', dap);
+  btnDapsa.textContent = dap ? 'Volver a YPF' : 'DAPSA';
+  document.getElementById('tvista').textContent = dap ? ' · DAPSA' : '';
+  document.getElementById('footDapsa').hidden = !dap;
+  document.getElementById('footYpf').hidden = dap;
+  document.querySelector('.logos img[alt="YPF"]').style.display = dap ? 'none' : '';
+  document.querySelector('.logos .sep').style.display = dap ? 'none' : '';
+  if(ultimoDato) render(ultimoDato);
+}
+btnDapsa.addEventListener('click', () => { vista = vista === 'dapsa' ? 'ypf' : 'dapsa'; aplicarVista(); });
+recargar();
+setInterval(recargar, 60000);
+</script>
+</body>
+</html>
